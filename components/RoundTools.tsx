@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowBigLeft, ArrowBigRight, Eye, EyeOff, Eraser, Pencil, Undo2, Zap } from 'lucide-react';
 import { challenges, turnOrder, type Match } from '../services/localGame';
-import { Face, ModeArt } from './Art';
+import { Face, Mascot } from './Art';
 import { Modal } from './Controls';
 import { ChallengeIntro } from './ChallengeIntro';
 
@@ -20,12 +20,10 @@ export function PrivateCard({
   const spy = player.role === 'impostor';
   return (
     <div className="card flip">
-      <ModeArt mode={spy ? 'impostor' : 'classic'} />
-      <p>{spy ? 'Tu rol' : 'Tu palabra'}</p>
-      <h2 className={spy ? 'pink' : 'lime'}>
-        {spy ? 'Impostor' : player.role === 'undercover' ? m.fake : m.word}
-      </h2>
-      <p>{spy ? 'No tenés palabra. Escuchá las pistas y disimulá.' : 'Dá pistas sin decir la palabra.'}</p>
+      <Mascot />
+      <p>Tu carta secreta</p>
+      <h2 className="lime">{spy ? 'Impostor' : player.role === 'undercover' ? m.fake : m.word}</h2>
+      <p>{spy ? 'No tenés palabra. Si arrancás, usá la temática y disimulá.' : 'Tirá pistas sin decir la palabra. ¡Que no te saquen la ficha!'}</p>
       <button className="primary" onClick={hide}>
         <EyeOff />
         {label}
@@ -83,7 +81,7 @@ export function Recall({ m, close }: { m: Match; close: () => void }) {
 }
 
 type Point = { x: number; y: number };
-function Sketchpad({ close }: { close: () => void }) {
+export function Sketchpad({ close }: { close: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const strokes = useRef<Point[][]>([]);
   const pointer = useRef<number | null>(null);
@@ -159,12 +157,11 @@ function Sketchpad({ close }: { close: () => void }) {
   );
 }
 
-export function RoundPath({ m }: { m: Match }) {
+export function RoundPath({ m, draw }: { m: Match; draw?: () => void }) {
   const order = turnOrder(m);
   const challenge = m.challenge === null ? undefined : challenges[m.challenge];
   const performer = challenge ? order.find((p) => p.id === m.performer) : order[0];
   const ready = m.phase === 'ready';
-  const [drawing, setDrawing] = useState(false);
   const Arrow = m.clockwise ? ArrowBigRight : ArrowBigLeft;
   return (
     <>
@@ -175,6 +172,7 @@ export function RoundPath({ m }: { m: Match }) {
           turn={performer ? order.indexOf(performer) + 1 : undefined}
         />
       )}
+      {m.round > 1 && <strong className="fresh-clue">¡Otra pista, che! No vale repetir.</strong>}
       <div className={'direction ' + (m.clockwise ? 'right' : 'left')}>
         <Arrow fill="currentColor" />
         <strong>Hacia la {m.clockwise ? 'derecha' : 'izquierda'}</strong>
@@ -198,15 +196,14 @@ export function RoundPath({ m }: { m: Match }) {
             <span>{performer ? performer.name + ' tiene que ' + challenge.action : challenge.name}</span>
           </strong>
           <p>{challenge.rule}</p>
-          {challenge.individual === 'sketch' && m.phase === 'debate' && (
-            <button className="secondary" onClick={() => setDrawing(true)}>
+          {challenge.individual === 'sketch' && draw && (
+            <button className="secondary" onClick={draw}>
               <Pencil size={18} />
               Abrir pizarra
             </button>
           )}
         </div>
       )}
-      {drawing && <Sketchpad close={() => setDrawing(false)} />}
     </>
   );
 }

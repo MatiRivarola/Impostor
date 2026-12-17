@@ -23,7 +23,7 @@ import {
   type Match,
   type Session,
 } from '../services/localGame';
-import { PrivateCard, RoundPath, Recall } from './RoundTools';
+import { PrivateCard, RoundPath, Recall, Sketchpad } from './RoundTools';
 import { Modal } from './Controls';
 import { Face, ModeArt } from './Art';
 import type { useSound } from '../hooks/useSound';
@@ -39,7 +39,7 @@ type Props = {
 const roles = { citizen: 'Ciudadano', undercover: 'Encubierto', impostor: 'Impostor' };
 
 function Debate({ m, act, sound }: { m: Match; act: (a: Action) => void; sound: Sound }) {
-  const [recall, setRecall] = useState<'resume' | 'keep' | null>(null);
+  const [tool, setTool] = useState<{ kind: 'recall' | 'draw'; resume: boolean } | null>(null);
   const [now, setNow] = useState(Date.now);
   const seconds = Math.max(0, Math.ceil(m.deadline === null ? m.remaining! : (m.deadline - now) / 1000));
   useEffect(() => {
@@ -59,9 +59,19 @@ function Debate({ m, act, sound }: { m: Match; act: (a: Action) => void; sound: 
     setNow(time);
     act({ type: 'clock', now: time });
   };
+  const openTool = (kind: 'recall' | 'draw') => {
+    const resume = m.deadline !== null;
+    if (resume) clock();
+    setTool({ kind, resume });
+  };
+  const closeTool = () => {
+    if (tool?.resume && m.deadline === null) clock();
+    setTool(null);
+  };
   const free = m.duration === null;
   return (
     <>
+      <RoundPath m={m} draw={() => openTool('draw')} />
       <div className="timer-controls">
         <div
           className={'clock' + (!free && seconds <= 10 ? ' urgent' : '')}
@@ -86,27 +96,12 @@ function Debate({ m, act, sound }: { m: Match; act: (a: Action) => void; sound: 
           </button>
         )}
       </div>
-      <button
-        className="secondary recall"
-        onClick={() => {
-          if (m.deadline !== null) {
-            clock();
-            setRecall('resume');
-          } else setRecall('keep');
-        }}
-      >
+      <button className="secondary recall" onClick={() => openTool('recall')}>
         <Eye size={20} />
         Consultar carta
       </button>
-      {recall && (
-        <Recall
-          m={m}
-          close={() => {
-            if (recall === 'resume' && m.deadline === null) clock();
-            setRecall(null);
-          }}
-        />
-      )}
+      {tool?.kind === 'recall' && <Recall m={m} close={closeTool} />}
+      {tool?.kind === 'draw' && <Sketchpad close={closeTool} />}
       <button className="primary" onClick={() => act({ type: 'vote' })}>
         <Vote />
         Ir a votar
@@ -161,9 +156,10 @@ function Ballot({ m, secret, act }: { m: Match; secret: boolean; act: (a: Action
             ? 'Así votaron'
             : privateVote
               ? '¿De quién sospechás?'
-              : '¿A quién sacan?'}
+              : '¿A quién mandan al frente?'}
       </h2>
-      {tied && <p>Desempaten en voz alta y elijan entre los más votados.</p>}
+      {!secret && <p>A la cuenta de tres, señalen a la vez. Marquen a quien recibió más votos.</p>}
+      {tied && <p>A la cuenta de tres, señalen a la vez entre los más votados.</p>}
       {candidates.map((p) => (
         <button
           className="line"
@@ -186,6 +182,46 @@ function Ballot({ m, secret, act }: { m: Match; secret: boolean; act: (a: Action
   );
 }
 
+export function EliminationReveal({ m, playSound, done }: { m: Match; playSound: Sound; done: () => void }) {
+  const victim = m.players.find((p) => p.id === m.victim)!;
+  const [stage, setStage] = useState<'name' | 'pause' | 'role'>('name');
+  const spy = victim.role === 'impostor';
+  useEffect(() => {
+    const pause = window.setTimeout(() => setStage('pause'), 700);
+    const role = window.setTimeout(() => {
+      setStage('role');
+      playSound(spy ? 'elimination_success' : 'elimination_danger');
+    }, 1400);
+    const end = window.setTimeout(() => {
+      if (m.phase === 'result') playSound(m.reason === 'caught' ? 'victory' : 'defeat');
+      done();
+    }, 2450);
+    return () => {
+      clearTimeout(pause);
+      clearTimeout(role);
+      clearTimeout(end);
+    };
+  }, [m.phase, m.reason, spy, playSound, done]);
+  return (
+    <main className="game enter">
+      <section className="panel stage verdict" role="status" aria-atomic="true">
+        <span className="tag">La mesa decidió eliminar a</span>
+        <Face number={victim.avatar} />
+        <h2>{victim.name}</h2>
+        <div className="verdict-role">
+          {stage === 'name' ? (
+            <span aria-hidden="true">•••</span>
+          ) : stage === 'pause' ? (
+            <span className="enter">Era…</span>
+          ) : (
+            <strong className={spy ? 'pink' : 'lime'}>¡{roles[victim.role]}!</strong>
+          )}
+        </div>
+      </section>
+    </main>
+  );
+}
+
 function Result({
   m,
   session,
@@ -199,19 +235,22 @@ function Result({
 }) {
   const win = m.reason === 'caught';
   const victim = m.players.find((p) => p.id === m.victim)!;
+  const solo = m.players.filter((p) => p.role === 'impostor').length === 1;
   const reasons = {
-    caught: 'No quedan impostores.',
-    parity: 'Los impostores igualaron al resto del grupo.',
-    limit: 'Se terminó la última ronda y quedaron impostores.',
+    caught: solo ? '¡Lo pescaron!' : '¡Los pescaron a todos!',
+    parity: '¡Le erraron feo! Los impostores igualaron al resto de la mesa.',
+    limit: 'Se acabaron las rondas y todavía quedan impostores en juego.',
     guess: victim.name + ' adivinó la palabra en la última bala.',
   };
   return (
     <>
-      <ModeArt mode={win ? 'classic' : 'impostor'} />
+      <div className="result-art">
+        <ModeArt mode={win ? 'classic' : 'impostor'} />
+      </div>
       <h2>
         {win
           ? '¡Ganaron los ciudadanos!'
-          : m.players.filter((p) => p.role === 'impostor').length === 1
+          : solo
             ? '¡Ganó el impostor!'
             : '¡Ganaron los impostores!'}
       </h2>
@@ -235,6 +274,10 @@ function Result({
           </div>
         )}
       </div>
+      <button className="primary" onClick={replay}>
+        <RotateCcw />
+        Revancha
+      </button>
       <div className="summary">
         <small>Jugador y rol</small>
         <small>Partida / Total</small>
@@ -261,10 +304,6 @@ function Result({
           </div>
         );
       })}
-      <button className="primary" onClick={replay}>
-        <RotateCcw />
-        Revancha
-      </button>
       <button className="secondary" onClick={setup}>
         Volver a configurar
       </button>
@@ -292,14 +331,7 @@ export function LocalMatch({ session: s, save, replay, setup, playSound }: Props
     const next = advance(s, a);
     if (next === s) return;
     const phase = next.match!.phase;
-    if (phase === 'result') playSound('victory');
-    else if (phase === 'out')
-      playSound(
-        next.match!.players.find((a) => a.id === next.match!.victim)?.role === 'impostor'
-          ? 'elimination_success'
-          : 'elimination_danger',
-      );
-    else if (a.type === 'choose') playSound('vote_confirm');
+    if (a.type === 'choose' && (phase === 'vote' || phase === 'tally')) playSound('vote_confirm');
     else if (phase === 'ready' && next.match!.challenge !== null) playSound('round_event');
     save(next);
   };
@@ -372,12 +404,14 @@ export function LocalMatch({ session: s, save, replay, setup, playSound }: Props
         {(m.phase === 'ready' || m.phase === 'debate') && (
           <>
             <span className="tag">{themeLabel(m.theme)}</span>
-            <RoundPath m={m} />
             {m.phase === 'ready' ? (
-              <button className="primary" onClick={() => act({ type: 'clock', now: Date.now() })}>
-                <Timer />
-                Empezar debate
-              </button>
+              <>
+                <RoundPath m={m} />
+                <button className="primary" onClick={() => act({ type: 'clock', now: Date.now() })}>
+                  <Timer />
+                  Empezar debate
+                </button>
+              </>
             ) : (
               <Debate m={m} act={act} sound={playSound} />
             )}
@@ -387,7 +421,7 @@ export function LocalMatch({ session: s, save, replay, setup, playSound }: Props
         {m.phase === 'out' && (
           <>
             <Face number={victim!.avatar} />
-            <span className="tag">Fuera de juego</span>
+            <span className="tag">{victim!.role === 'impostor' ? '¡Lo pescaron!' : '¡Le erraron feo!'}</span>
             <h2>
               {victim!.name} era {roles[victim!.role].toLowerCase()}
             </h2>

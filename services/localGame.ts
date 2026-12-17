@@ -43,75 +43,75 @@ export const challenges = [
     name: 'Mímica',
     individual: 'mime',
     action: 'hacer mímica',
-    rule: 'Solo con gestos, sin hablar ni hacer sonidos.',
+    rule: 'Exagerá como en una novela. Solo gestos, sin hablar ni hacer ruido.',
   },
   {
     name: 'Una palabra',
     individual: 'word',
     action: 'decir una palabra',
-    rule: 'Usá una sola palabra para tu pista. El resto habla como siempre.',
+    rule: 'Una palabra y cerrá el pico. ¡Ni una aclaración!',
   },
   {
     name: 'Confesionario',
     individual: 'confession',
     action: 'dar tres pistas',
-    rule: 'Dalas seguidas antes de pasar el turno.',
+    rule: 'Dalas al hilo. Jugátela un poquito más con cada pista.',
   },
   {
     name: 'Relámpago',
     individual: 'flash',
     timer: 'half',
     action: 'dar una pista al instante',
-    rule: 'Respondé apenas llegue tu turno. El grupo tiene la mitad del tiempo para debatir.',
+    rule: 'Apenas te toque, largá la pista. ¡Tienen la mitad del tiempo para debatir!',
   },
   {
     name: 'Sin reloj',
     individual: 'untimed',
     timer: 'off',
     action: 'cerrar el debate',
-    rule: 'No hay reloj. Cuando el grupo esté de acuerdo, avisá que es hora de votar.',
+    rule: 'Sin reloj. Cuando la mesa esté lista, gritá «¡A votar!».',
   },
   {
     name: 'Dibujo',
     individual: 'sketch',
     action: 'dibujar',
-    rule: 'Dibujá tu pista en el celu, sin letras ni números.',
+    rule: 'Dibujá en el celu, sin letras ni números. ¡Vale hacer monigotes!',
   },
   {
     name: 'Vendedor',
     individual: 'ad',
     action: 'vender la idea',
-    rule: 'Hacé una publicidad sin nombrar la palabra.',
+    rule: 'Vendelo como en una publicidad de madrugada, sin decir la palabra.',
   },
   {
     name: 'Sonidos',
     individual: 'sound',
     action: 'hacer un sonido',
-    rule: 'Imitá un sonido relacionado, sin hablar.',
+    rule: 'Hacé el ruido sin hablar. Después, ni se te ocurra explicarlo.',
   },
   {
     name: 'Canto',
     individual: 'sing',
     action: 'cantar',
-    rule: 'Cantá tu pista con la melodía que quieras, sin decir la palabra.',
+    rule: 'Cantá tu pista como si estuvieras en un baile de La Mona. ¡Sin decir la palabra!',
   },
   {
     name: 'Pregunta',
     individual: 'question',
     action: 'hacer una pregunta',
-    rule: 'Formulá tu pista como una pregunta. Nadie tiene que contestarla.',
+    rule: 'Hacé una pregunta incómodamente específica. Nadie la contesta.',
   },
   {
     name: 'Rima',
     individual: 'rhyme',
     action: 'inventar una rima',
-    rule: 'Armá dos versos cortitos que rimen y escondé tu pista entre ellos.',
+    rule: 'Meté la pista en dos versos que rimen. ¡Aunque la rima sea malísima!',
   },
   {
     name: 'Pista al revés',
     individual: 'opposite',
     action: 'decir lo contrario',
-    rule: 'Pensá en una característica de la palabra y describí lo opuesto.',
+    rule: 'Describí una característica al revés. Si quema, decí que congela.',
   },
 ];
 export const defaults: Rules = {
@@ -261,16 +261,9 @@ export function turnOrder(m: Match) {
 
 export function drawStart(players: Match['players'], previous?: string, random = Math.random) {
   const clockwise = random() < 0.5;
-  const seated = players.filter((p) => !p.dead);
-  if (!clockwise) seated.reverse();
-  // Draw the bucket first so a larger table doesn't change the 20/80 split.
-  // Before parity, every circle has both a pair of non-spies and a non-spy next to a spy.
-  const second = random() < 0.2;
-  const eligible = seated.filter(
-    (p, i) => p.role !== 'impostor' && (seated[(i + 1) % seated.length].role === 'impostor') === second,
-  );
-  const rotated = eligible.filter((p) => p.id !== previous);
-  const starter = randomItem(rotated.length ? rotated : eligible, random).id;
+  // Seat order must not give away anyone's role, even in the final three.
+  const seated = players.filter((p) => !p.dead && p.id !== previous);
+  const starter = randomItem(seated, random).id;
   return { starter, clockwise };
 }
 
@@ -322,7 +315,7 @@ function prepare(s: Session, m: Match): Session {
   const r = s.rules;
   let challenge: number | null = null;
   let performer: string | undefined;
-  let { starter, clockwise } = m;
+  let { starter } = m;
   let groups = s.groups;
   const options = selectedChallenges(r);
   if (options.length) {
@@ -342,14 +335,8 @@ function prepare(s: Session, m: Match): Session {
     const pool = pending.length ? pending : alive.filter((p) => p.id !== history.at(-1));
     const later = pool.filter((p) => p.id !== starter);
     performer = randomItem(later.length ? later : pool).id;
-    // If only the starter is waiting, walk back from the next non-spy.
-    // This keeps a spoken clue first and preserves whether a spy was drawn second.
-    if (performer === starter) {
-      starter = turnOrder(m)
-        .slice(1)
-        .find((p) => p.role !== 'impostor')!.id;
-      clockwise = !clockwise;
-    }
+    // A pending challenge still comes after a spoken clue.
+    if (performer === starter) starter = randomItem(alive.filter((p) => p.id !== performer)).id;
     const players = pending.length ? [...history, performer] : [performer];
     const rotations = { ...g.rotations, [r.mode]: { players, challenges: usedChallenges } };
     groups = groups.map((item) => (item.id === g.id ? { ...g, rotations } : item));
@@ -359,7 +346,6 @@ function prepare(s: Session, m: Match): Session {
   const match: Match = {
     ...m,
     starter,
-    clockwise,
     phase: 'ready',
     index: 0,
     challenge,

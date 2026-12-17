@@ -178,15 +178,12 @@ test('A group completes its Chaos rotation across rematches, including a pending
     const m = s.match!;
     if (round === 3) {
       const pending = m.players.find((p) => !performers.has(p.id))!;
-      const first = turnOrder(m)[0];
-      [first.role, pending.role] = [pending.role, first.role];
       m.starter = pending.id;
     }
-    const spySecond = turnOrder(m)[1].role === 'impostor';
     for (let i = 0; i < 4; i++) s = next(s);
     assert.notEqual(s.match!.starter, s.match!.performer);
-    assert.notEqual(turnOrder(s.match!)[0].role, 'impostor');
-    assert.equal(turnOrder(s.match!)[1].role === 'impostor', spySecond);
+    assert.equal(s.match!.clockwise, m.clockwise);
+    if (round === 3) assert.equal(s.match!.performer, m.starter);
     performers.add(s.match!.performer!);
     const spy = s.match!.players.find((p) => p.role === 'impostor')!;
     s = choose(vote(s), spy.id);
@@ -425,7 +422,7 @@ test('Both save formats keep active themes when the selection includes retired o
   }
 });
 
-test('First spy is second in 20% of draws, otherwise third or later, both directions and all seatings', () => {
+test('Every seat can open in either direction regardless of roles, including the final three', () => {
   for (let n = 3; n <= 8; n++) {
     const m = ready(n).match!;
     for (let mask = 1; mask < 1 << n; mask++) {
@@ -435,21 +432,27 @@ test('First spy is second in 20% of draws, otherwise third or later, both direct
       }));
       if (players.filter((p) => p.role === 'impostor').length * 2 >= n) continue;
       for (const clockwise of [true, false]) {
-        let second = 0;
-        for (let ticket = 0; ticket < 100; ticket++) {
-          const draws = [clockwise ? 0.1 : 0.9, ticket / 100, 0.65];
-          const start = drawStart(players, players[0].id, () => draws.shift()!);
+        const counts = Array(n).fill(0);
+        for (let ticket = 0; ticket < n * 10; ticket++) {
+          const draws = [clockwise ? 0.1 : 0.9, (ticket + 0.5) / (n * 10)];
+          const start = drawStart(players, undefined, () => draws.shift()!);
           assert.equal(start.clockwise, clockwise);
-          const order = turnOrder({ ...m, ...start, players });
-          const firstSpy = order.findIndex((p) => p.role === 'impostor');
-          assert.ok(firstSpy >= 1);
-          if (firstSpy === 1) second++;
+          const order = turnOrder({ ...m, players, ...start });
           const index = players.findIndex((p) => p.id === order[0].id);
-          assert.equal(order[1].id, players[(index + (clockwise ? 1 : -1) + n) % n].id);
+          counts[index]++;
+          assert.equal(order[1], players[(index + (clockwise ? 1 : -1) + n) % n]);
         }
-        assert.equal(second, 20);
+        assert.deepEqual(counts, Array(n).fill(10));
       }
     }
+  }
+});
+
+test('The opening draw skips the last starter and eliminated players', () => {
+  const { players } = ready(4).match!;
+  players[1].dead = true;
+  for (const [ticket, expected] of [[0, 2], [0.499, 2], [0.5, 3], [0.999, 3]]) {
+    assert.equal(drawStart(players, players[0].id, () => ticket).starter, players[expected].id);
   }
 });
 
@@ -464,7 +467,6 @@ test('Personal challenges wait for a spoken clue and skip eliminated players nex
       const order = turnOrder(m);
       assert.equal(order.length, 8 - round);
       assert.equal(challenges[m.challenge!].individual, mode);
-      assert.notEqual(order[0].role, 'impostor');
       assert.ok(order.slice(1).some((p) => p.id === m.performer));
       const out = order.find((p) => p.role === 'citizen')!;
       s = next(choose(vote(s), out.id));
@@ -485,13 +487,14 @@ test('Changing an unfamiliar word resets the deal without changing players, scor
   assert.equal(advance(debate, { type: 'redraw' }), debate);
 });
 
-test('Saved games with a spy about to start are repaired before the debate', () => {
+test('Reload preserves an impostor opening the debate and restores missing performers', () => {
   const s = ready(4, { mode: 'chaos' });
   s.match!.starter = s.match!.players.find((p) => p.role === 'impostor')!.id;
   s.match!.challenge = 0;
   delete s.match!.performer;
   const restored = loadSession({ getItem: () => JSON.stringify(s) });
-  assert.notEqual(turnOrder(restored.match!)[0].role, 'impostor');
+  assert.equal(turnOrder(restored.match!)[0].role, 'impostor');
+  assert.equal(restored.match!.starter, s.match!.starter);
   assert.notEqual(restored.match!.performer, restored.match!.starter);
   assert.deepEqual(restored.groups, s.groups);
 });

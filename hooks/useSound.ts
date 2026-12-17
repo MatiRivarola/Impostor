@@ -4,6 +4,7 @@ type SoundType =
   | 'card_flip'
   | 'reveal_impostor'
   | 'reveal_citizen'
+  | 'suspense'
   | 'vote_confirm'
   | 'elimination_success'
   | 'elimination_danger'
@@ -76,6 +77,12 @@ const SYNTH: Record<SoundType, (ctx: AudioContext) => void> = {
     playOsc(ctx, 'sine', 523, 0.2, t, 0.2);
     playOsc(ctx, 'sine', 659, 0.2, t, 0.2);
   },
+  suspense(ctx) {
+    const t = ctx.currentTime;
+    for (const offset of [0, 0.16, 0.64, 0.8]) {
+      playOsc(ctx, 'sine', 145, 0.22, t + offset, 0.32, 52);
+    }
+  },
   vote_confirm(ctx) {
     playOsc(ctx, 'square', 800, 0.05, ctx.currentTime, 0.15);
   },
@@ -119,6 +126,7 @@ const SYNTH: Record<SoundType, (ctx: AudioContext) => void> = {
 
 const VIBRATION_PATTERNS: Partial<Record<SoundType, number | number[]>> = {
   reveal_impostor: [200, 100, 200],
+  suspense: [45, 115, 45, 435, 45, 115, 45],
   elimination_success: 300,
   elimination_danger: 300,
   timer_end: [100, 50, 100],

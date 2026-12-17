@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Analytics } from '@vercel/analytics/react';
 import { CircleHelp, Settings2, Trophy, Vibrate, Volume2 } from 'lucide-react';
 import { SetupPhase } from './components/SetupPhase';
-import { LocalMatch } from './components/LocalMatch';
+import { EliminationReveal, LocalMatch } from './components/LocalMatch';
 import { Face, Logo } from './components/Art';
 import { Modal } from './components/Controls';
 import { ReloadPrompt } from './components/ReloadPrompt';
@@ -24,6 +24,8 @@ function Scoring() {
 }
 export default function App() {
   const [s, save] = useState(() => loadSession());
+  const [revealing, setRevealing] = useState(false);
+  const finishReveal = useCallback(() => setRevealing(false), []);
   const [failed, setFailed] = useState(false);
   const [modal, open] = useState<'help' | 'settings' | 'scores' | 'reset' | 'quit' | 'restart' | null>(null);
   const sound = useSound();
@@ -55,7 +57,7 @@ export default function App() {
   }, [s]);
   return (
     <div className="shell">
-      <nav>
+      <nav inert={revealing}>
         <button className="tool" aria-label="Cómo jugar" onClick={() => open('help')}>
           <CircleHelp />
           <span>Cómo jugar</span>
@@ -74,11 +76,20 @@ export default function App() {
           <Logo />
           <SetupPhase session={s} save={save} play={play} />
         </>
+      ) : revealing ? (
+        <EliminationReveal m={m} playSound={sound.playSound} done={finishReveal} />
       ) : (
         <LocalMatch
           key={step}
           session={s}
-          save={save}
+          save={(next) => {
+            // Save the vote and points immediately. Only the reveal is temporary.
+            if (next.match?.phase === 'out' || next.match?.phase === 'result') {
+              sound.playSound('suspense');
+              setRevealing(true);
+            }
+            save(next);
+          }}
           setup={setup}
           replay={play}
           playSound={sound.playSound}
@@ -94,7 +105,8 @@ export default function App() {
           <h3>2. Pasen el celu</h3>
           <p>
             Cada persona mira su carta en secreto. Los ciudadanos comparten una palabra. Los impostores no
-            reciben ninguna y tienen que disimular.
+            reciben ninguna y tienen que disimular. Cualquiera puede arrancar. Si sos impostor y te toca
+            abrir, improvisá con la temática que aparece en pantalla.
           </p>
           <p>
             En Caos, los encubiertos reciben una palabra distinta sin saberlo. Juegan con los ciudadanos.
@@ -107,12 +119,14 @@ export default function App() {
           </p>
           <p>
             Quien recibe el desafío sigue la consigna y el resto da pistas habladas. Si se olvidan la
-            carta, toquen «Consultar carta» y pásenle el celu a quien la necesita.
+            carta, toquen «Consultar carta» y pásenle el celu a quien la necesita. El reloj se pausa
+            mientras consultan una carta o usan la pizarra.
           </p>
           <h3>4. Den pistas y voten</h3>
           <p>
-            Sin decir la palabra, den pistas por turnos. Voten a quien les parezca sospechoso. Quien sale ya
-            no vota. Los empates se deciden en voz alta entre los más votados.
+            Den pistas por turnos sin decir la palabra. Desde la segunda ronda, no vale repetir pistas.
+            En voto público, a la cuenta de tres señalen a la vez. En secreto, pásense el celu para
+            votar. Quien sale ya no vota. Si empatan, vuelvan a señalar entre los más votados.
           </p>
           <h3>5. Descubran a los impostores</h3>
           <p>

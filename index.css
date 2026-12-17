@@ -192,7 +192,7 @@ nav > :first-child {
   isolation: isolate;
   user-select: none;
 }
-.mascot {
+.logo .mascot {
   position: absolute;
   left: -0.02em;
   top: -0.15em;
@@ -731,6 +731,45 @@ dialog::backdrop {
   text-transform: uppercase;
   color: #c7acff;
   font-weight: 900;
+}
+.card.flip h2 {
+  display: grid;
+  align-items: center;
+  min-height: 2.24em;
+}
+.card.flip p:last-of-type {
+  min-height: 2.9em;
+}
+.verdict {
+  background: radial-gradient(ellipse at 50% 35%, #543384, transparent 66%), var(--surface);
+}
+.verdict > .face {
+  width: clamp(110px, 32vw, 155px);
+  height: auto;
+}
+.verdict-role {
+  display: grid;
+  place-items: center;
+  min-height: 80px;
+  font-size: 1.7rem;
+  font-weight: 950;
+  color: var(--purple);
+}
+.verdict-role strong {
+  font: 400 clamp(2.2rem, 10vw, 3.5rem)/1.2 Anton, sans-serif;
+  text-transform: uppercase;
+  text-shadow: 0 4px var(--ink);
+  transform: rotate(-4deg);
+  animation: pop 0.32s ease-out;
+}
+.result-art svg {
+  width: 76px;
+  height: 66px;
+  filter: drop-shadow(0 4px var(--ink));
+}
+.fresh-clue {
+  color: #ffd77b;
+  font-size: 0.95rem;
 }
 .progress {
   background: #3e3753;

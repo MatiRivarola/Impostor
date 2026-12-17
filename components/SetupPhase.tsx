@@ -212,7 +212,11 @@ export function SetupPhase({ session: s, save, play }: Props) {
           <Ghost />
           <strong>
             Impostores
-            {r.impostors === maxSpies(n) && <small>Otro a partir de {2 * r.impostors + 3} jugadores</small>}
+            {n === 5 ? (
+              <small>Mejor 1. Con 2, un error y ganan los impostores.</small>
+            ) : r.impostors === maxSpies(n) ? (
+              <small>Otro a partir de {2 * r.impostors + 3} jugadores</small>
+            ) : null}
           </strong>
           <Stepper
             label="impostores"
@@ -395,8 +399,8 @@ export function SetupPhase({ session: s, save, play }: Props) {
           />
           <p>
             {r.secret
-              ? 'Pasen el celu para votar. Solo se muestran los totales. Si empatan, el grupo desempata en voz alta.'
-              : 'Voten en voz alta y elijan en el celu a quien quede afuera.'}
+              ? 'Pasen el celu para votar. Solo se muestran los totales. Si empatan, señalen a la vez entre los más votados.'
+              : 'A la cuenta de tres, señalen a la vez. Marquen en el celu a quien recibió más votos.'}
           </p>
           <button className="primary" onClick={close}>
             Listo
@@ -479,7 +483,7 @@ function SeatOrder({ players, close, confirm }: {
 
   return (
     <Modal title="Orden de la mesa" close={close}>
-      <p>Tocá primero a quien empieza y seguí hacia su derecha. Los demás conservan su orden entre sí.</p>
+      <p>Tocá a cualquiera y seguí hacia su derecha. El juego sortea quién da la primera pista.</p>
       <div className="seat-status">
         <strong aria-live="polite">
           {complete ? 'Vuelta completa' : picked.length ? 'Elegí el puesto ' + (picked.length + 1) : 'Orden actual'}

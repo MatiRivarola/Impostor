@@ -61,13 +61,11 @@ export function loadSession(storage?: Pick<Storage, 'getItem'>): Session {
         // A pending elimination from the retired mode now follows the normal win conditions.
         if (match && String(match.phase) === 'bullet') return afterElimination(session, match);
         if (match && ['ready', 'deal', 'debate'].includes(match.phase)) {
-          // A saved game from the previous release may have picked an impostor to start.
-          if (turnOrder(match)[0]?.role === 'impostor') Object.assign(match, drawStart(match.players));
-          if (match.challenge !== null && !match.performer) {
-            match.performer =
-              challenges[match.challenge]?.individual === 'confession'
-                ? match.starter
-                : turnOrder(match)[1].id;
+          if (!match.players.some((p) => !p.dead && p.id === match.starter)) {
+            Object.assign(match, drawStart(match.players));
+          }
+          if (match.challenge !== null && (!match.performer || match.performer === match.starter)) {
+            match.performer = turnOrder(match)[1].id;
           }
         }
         if (match?.challenge != null) {
