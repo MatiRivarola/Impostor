@@ -1,0 +1,385 @@
+.stage:has(.intro) {
+  gap: 10px;
+  padding-block: 20px;
+}
+.intro {
+  width: 100%;
+  border-radius: 20px;
+  background: radial-gradient(ellipse 75% 60% at 50% 30%, #6844a3, transparent), #302448;
+  border: 1px solid #5c4384;
+  padding: 12px 12px 16px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.intro:before {
+  content: '';
+  position: absolute;
+  inset: -50%;
+  background: repeating-conic-gradient(from 3deg at 50% 39%, #d8c8ff13 0deg 8deg, transparent 8deg 21deg);
+  mask-image: radial-gradient(ellipse 40% 25% at 50% 39%, black 35%, transparent);
+  z-index: -1;
+}
+.cue {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  padding: 4px 13px;
+  border-radius: 20px;
+  background: #1e1533;
+  color: #e6d4ff;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.75rem;
+  font-weight: 950;
+}
+.scene {
+  position: relative;
+  margin: 0 auto;
+  width: min(100%, 245px);
+  height: clamp(110px, 16svh, 145px);
+  display: grid;
+  place-items: center;
+  animation: arrive 0.54s both;
+}
+.actor,
+.group-icon {
+  height: 100%;
+  position: absolute;
+  animation: groove 1.25s ease-in-out 4;
+  transform-origin: center bottom;
+}
+.intro .actor .face {
+  height: 100%;
+  width: auto;
+  filter: drop-shadow(0 5px #130c29);
+  animation: none;
+}
+.group-icon {
+  display: grid;
+  place-items: center;
+}
+.group-icon svg {
+  width: auto;
+  height: 79%;
+  color: var(--lime);
+  filter: drop-shadow(0 6px #130c29);
+}
+.scene .spark,
+.note,
+.palm,
+.speaker,
+.waves,
+.microphone,
+.bubbles,
+.doodle {
+  position: absolute;
+}
+.scene .spark {
+  color: #ffe37a;
+  animation: shine 0.94s ease-in-out 5;
+}
+.spark-a {
+  left: 8%;
+  top: 48%;
+  width: 17px;
+}
+.spark-b {
+  right: 13%;
+  top: 14%;
+}
+.intro .scene .microphone {
+  height: 49%;
+  left: 50%;
+  bottom: -2%;
+  transform: scaleX(-1) rotate(-8deg);
+  animation: mic-beat 0.63s ease-in-out 8;
+}
+.microphone svg {
+  height: 100%;
+  width: auto;
+}
+.microphone .mic-note {
+  display: none;
+}
+.singing-mouth {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sing-note 0.32s ease-in-out 16;
+}
+.note {
+  color: var(--lime);
+  stroke-width: 3;
+  animation: music-rise 1.5s ease-out 4 both;
+}
+.note-a {
+  left: 10%;
+  top: 23%;
+  transform: rotate(-16deg);
+}
+.note-b {
+  right: 10%;
+  top: 48%;
+  animation-delay: 0.35s;
+  color: #ff9ac8;
+}
+.note-c {
+  left: 12%;
+  top: 71%;
+  animation-delay: 0.68s;
+  width: 18px;
+}
+.palm,
+.speaker,
+.bubbles svg,
+.doodle .lucide {
+  fill: #ffdb76;
+  stroke: #180c29;
+  width: auto;
+  height: 38%;
+  stroke-width: 2;
+}
+.palm-a {
+  left: 10%;
+  top: 34%;
+  animation: wave 0.65s ease-in-out 7 alternate;
+  transform-origin: center bottom;
+}
+.palm-b {
+  right: 10%;
+  top: 50%;
+  animation: wave 0.65s ease-in-out 7 alternate-reverse;
+  transform-origin: center bottom;
+}
+.speaker {
+  height: 51%;
+  left: 54%;
+  bottom: 5%;
+  animation: groove 0.52s ease-in-out 8;
+}
+.waves {
+  color: var(--lime);
+  height: 60%;
+  width: 19%;
+  animation: levels 0.48s ease-in-out 10;
+}
+.waves-a {
+  left: 4%;
+}
+.waves-b {
+  right: 4%;
+}
+.bubbles {
+  left: 62%;
+  top: 18%;
+  height: 30%;
+  display: flex;
+}
+.bubbles svg {
+  height: 100%;
+  margin-left: -9px;
+  fill: #e5ffbb;
+  animation: arrive 0.45s both;
+}
+.bubbles svg:nth-child(2) {
+  animation-delay: 0.22s;
+}
+.bubbles svg:nth-child(3) {
+  animation-delay: 0.44s;
+}
+.doodle {
+  bottom: 0;
+  left: 50%;
+  width: 37%;
+  color: var(--lime);
+}
+.doodle svg:first-child {
+  display: block;
+  width: 100%;
+  stroke-dasharray: 145;
+  animation: trace 1.8s ease-in-out 3;
+}
+.doodle .lucide {
+  position: absolute;
+  bottom: 70%;
+  left: 84%;
+  height: 90%;
+  animation: draw-clue 1.8s ease-in-out 3;
+}
+.intro h2 {
+  margin: 6px 0 11px;
+}
+.intro .who,
+.must,
+.verb {
+  display: block;
+  animation: arrive 0.47s 0.12s both;
+}
+.intro .who {
+  font-size: clamp(1.6rem, 7vw, 2.1rem);
+  font-weight: 1000;
+}
+.intro .must {
+  font-size: 1.04rem;
+  margin: 3px 0 8px;
+  letter-spacing: 0;
+  font-weight: 750;
+  color: #e2d4fc;
+  animation-delay: 0.27s;
+}
+.intro .verb {
+  font:
+    400 clamp(2.35rem, 11vw, 3.35rem)/1.15 Anton,
+    sans-serif;
+  text-transform: uppercase;
+  color: var(--lime);
+  text-shadow: 0 4px #160e25;
+  transform: rotate(-2deg);
+  animation-delay: 0.39s;
+}
+.intro .verb.longer {
+  font-size: clamp(1.65rem, 7vw, 2.15rem);
+}
+.intro p {
+  font-size: 0.96rem;
+  line-height: 1.35;
+  color: #eee6ff;
+  animation: arrive 0.4s 0.55s both;
+}
+.intro ~ .route ol {
+  margin-top: 5px;
+}
+.intro ~ .direction {
+  padding-block: 6px;
+  font-size: 1rem;
+}
+.intro ~ .primary {
+  margin-top: 4px;
+}
+@keyframes arrive {
+  0% {
+    opacity: 0;
+    scale: 0.7;
+    translate: 0 6px;
+  }
+  70% {
+    opacity: 1;
+    scale: 1.07;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+}
+@keyframes groove {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-4%) rotate(5deg);
+  }
+}
+@keyframes sing-note {
+  0%,
+  100% {
+    transform: scaleY(0.38);
+  }
+  50% {
+    transform: scaleY(1.05);
+  }
+}
+@keyframes mic-beat {
+  50% {
+    translate: 1px -5px;
+    rotate: 5deg;
+  }
+}
+@keyframes shine {
+  50% {
+    scale: 0.58;
+    rotate: 40deg;
+  }
+}
+@keyframes music-rise {
+  0% {
+    opacity: 0;
+    translate: 0 12px;
+    scale: 0.65;
+  }
+  22%,
+  72% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 6px -26px;
+    rotate: 18deg;
+  }
+}
+@keyframes wave {
+  from {
+    rotate: -23deg;
+    translate: 0 -7px;
+  }
+  to {
+    rotate: 24deg;
+    translate: 0 7px;
+  }
+}
+@keyframes levels {
+  50% {
+    scale: 1 0.35;
+  }
+}
+@keyframes trace {
+  0%,
+  8% {
+    stroke-dashoffset: 145;
+  }
+  76%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes draw-clue {
+  0%,
+  8% {
+    left: 4%;
+    bottom: 10%;
+  }
+  40% {
+    left: 44%;
+    bottom: 50%;
+  }
+  76%,
+  100% {
+    left: 84%;
+    bottom: 70%;
+  }
+}
+@media (max-height: 740px) {
+  .stage:has(.intro) {
+    gap: 7px;
+    padding-block: 13px;
+  }
+  .scene {
+    height: 92px;
+  }
+  .intro {
+    padding-block: 8px 12px;
+  }
+  .intro .who {
+    font-size: 1.5rem;
+  }
+  .intro .verb {
+    font-size: 2rem;
+  }
+  .intro .verb.longer {
+    font-size: 1.6rem;
+  }
+  .intro p {
+    font-size: 0.875rem;
+  }
+}

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { ArrowLeft, Copy, Share2, Users, Crown, LogIn, Plus, Play, RotateCcw, AlertTriangle, Wifi, WifiOff, X } from 'lucide-react';
 import { io, Socket } from 'socket.io-client';
 import { Button } from './Button';
-import { Player, Role, EliminationData } from '../types';
+import { Player, Role, EliminationData, GameMode } from '../types';
 import { AssignmentPhase } from './AssignmentPhase';
 import { DebatePhase } from './DebatePhase';
 import { VotingPhase } from './VotingPhase';
@@ -26,7 +26,7 @@ interface GameConfig {
   themes: string[];
   impostorCount: number;
   undercoverCount: number;
-  gameMode: 'classic' | 'chaos' | 'hardcore';
+  gameMode: GameMode;
 }
 
 interface RoomData {
@@ -66,7 +66,7 @@ export const OnlineLobby: React.FC<OnlineLobbyProps> = ({ onBack }) => {
   const [selectedThemes, setSelectedThemes] = useState<string[]>(['argentina']);
   const [impostorCount, setImpostorCount] = useState(1);
   const [undercoverCount, setUndercoverCount] = useState(0);
-  const [gameMode, setGameMode] = useState<'classic' | 'chaos' | 'hardcore'>('classic');
+  const [gameMode, setGameMode] = useState<GameMode>('classic');
 
   // --- WEBSOCKET CONNECTION ---
 
@@ -591,15 +591,14 @@ export const OnlineLobby: React.FC<OnlineLobbyProps> = ({ onBack }) => {
                         {/* Selector de Modo */}
                         <div>
                           <label className="text-xs text-slate-400 mb-2 block">Modo de Juego</label>
-                          <div className="grid grid-cols-3 gap-2">
-                            {[
+                          <div className="grid grid-cols-2 gap-2">
+                            {([
                               { id: 'classic', label: 'CLÁSICO' },
-                              { id: 'chaos', label: 'CAOS' },
-                              { id: 'hardcore', label: 'HARDCORE' }
-                            ].map((mode) => (
+                              { id: 'chaos', label: 'CAOS' }
+                            ] as const).map((mode) => (
                               <button
                                 key={mode.id}
-                                onClick={() => setGameMode(mode.id as any)}
+                                onClick={() => setGameMode(mode.id)}
                                 className={`p-2 rounded-lg text-xs font-bold transition-all ${
                                   gameMode === mode.id
                                     ? 'bg-blue-600 text-white'
@@ -716,7 +715,6 @@ export const OnlineLobby: React.FC<OnlineLobbyProps> = ({ onBack }) => {
                             <p className="text-white font-bold uppercase">
                               {currentRoom.gameConfig.gameMode === 'classic' && '🛡️ Clásico'}
                               {currentRoom.gameConfig.gameMode === 'chaos' && '🎭 Caos'}
-                              {currentRoom.gameConfig.gameMode === 'hardcore' && '💀 Hardcore'}
                             </p>
                           </div>
                           <div className="bg-slate-900/60 p-3 rounded-lg border border-slate-700">

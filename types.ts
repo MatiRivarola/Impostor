@@ -1,7 +1,7 @@
 
 export type Role = 'citizen' | 'impostor' | 'undercover';
 
-export type GameMode = 'classic' | 'chaos' | 'hardcore';
+export type GameMode = 'classic' | 'chaos';
 
 export type AppMode = 'LANDING' | 'LOCAL' | 'ONLINE_LOBBY' | 'ONLINE_GAME';
 
@@ -14,7 +14,6 @@ export type GamePhase =
   | 'VOTING'
   | 'VOTING_PASS' // Local: "Pasá el fono a X" para votar en secreto
   | 'VOTING_REVEAL' // Local: Revelación dramática de votos
-  | 'LAST_BULLET' // Hardcore mode only: Impostor guesses word
   | 'GAME_OVER';
 
 export type OnlinePhase = 'LOBBY' | 'ASSIGNMENT' | 'DEBATE' | 'VOTING' | 'ELIMINATION' | 'RESULT';

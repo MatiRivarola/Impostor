@@ -19,8 +19,8 @@ export default defineConfig(({ mode }) => {
             name: 'Impostor Cordobés',
             short_name: 'Impostor',
             description: 'Un juego de deducción social estilo Spyfall adaptado a la cultura de Córdoba, Argentina.',
-            theme_color: '#0f172a',
-            background_color: '#0f172a',
+            theme_color: '#100e1b',
+            background_color: '#100e1b',
             display: 'standalone',
             orientation: 'portrait',
             start_url: '/',
@@ -44,37 +44,7 @@ export default defineConfig(({ mode }) => {
             ]
           },
           workbox: {
-            globPatterns: ['**/*.{js,css,html,ico,png,svg,json}'],
-            runtimeCaching: [
-              {
-                urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/,
-                handler: 'CacheFirst',
-                options: {
-                  cacheName: 'google-fonts-cache',
-                  expiration: {
-                    maxEntries: 10,
-                    maxAgeSeconds: 60 * 60 * 24 * 365 // <== 365 days
-                  },
-                  cacheableResponse: {
-                    statuses: [0, 200]
-                  }
-                }
-              },
-              {
-                urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/,
-                handler: 'CacheFirst',
-                options: {
-                  cacheName: 'gstatic-fonts-cache',
-                  expiration: {
-                    maxEntries: 10,
-                    maxAgeSeconds: 60 * 60 * 24 * 365 // <== 365 days
-                  },
-                  cacheableResponse: {
-                    statuses: [0, 200]
-                  }
-                }
-              }
-            ]
+            globPatterns: ['**/*.{js,css,html,ico,png,svg,json,woff2}'],
           }
         })
       ],

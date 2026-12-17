@@ -2,15 +2,15 @@
 <html lang="es-AR">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     
     <!-- Primary Meta Tags -->
     <title>Impostor Cordobés | Juego de Deducción Social Argentino</title>
     <meta name="title" content="Impostor Cordobés | Juego de Deducción Social Argentino" />
-    <meta name="description" content="Jugá al Impostor (estilo Spyfall) con amigos. Versión 100% argentina con temáticas de Córdoba, memes, farándula y más. ¡Ideal para previas y juntadas! Jugá gratis online o local." />
-    <meta name="keywords" content="impostor, spyfall, juego de mesa, argentina, córdoba, previa, juego para tomar, amigos, gratis, online, app, fernet, cuarteto" />
+    <meta name="description" content="Jugá al Impostor (estilo Spyfall) con amigos. Versión 100% argentina con temáticas de Córdoba, memes, farándula y más. ¡Ideal para previas y juntadas! Jugá gratis con un solo celular." />
+    <meta name="keywords" content="impostor, spyfall, juego de mesa, argentina, córdoba, previa, juego para tomar, amigos, gratis, local, app, fernet, cuarteto" />
     <meta name="author" content="Impostor Cordobés" />
-    <meta name="theme-color" content="#0f172a" />
+    <meta name="theme-color" content="#100e1b" />
     <meta name="robots" content="index, follow" />
 
     <!-- Open Graph / Facebook / WhatsApp -->
@@ -24,12 +24,13 @@
     <!-- Twitter -->
     <meta property="twitter:card" content="summary_large_image" />
     <meta property="twitter:url" content="https://impostor-cordobes.app/" />
-    <meta property="twitter:title" content="Impostor Cordobés | Juego Online" />
+    <meta property="twitter:title" content="Impostor Cordobés | Juego local" />
     <meta property="twitter:description" content="Jugá al Impostor con tus amigos. Temáticas: Córdoba, Farándula, Scaloneta y más." />
     <meta property="twitter:image" content="https://impostor-cordobes.app/og-image.jpg" />
 
     <!-- PWA & Mobile -->
     <!-- <link rel="manifest" href="/metadata.json" /> -->
+    <link rel="icon" href="/icon-192.png" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -60,87 +61,10 @@
     }
     </script>
 
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
-      body {
-        font-family: 'Inter', sans-serif;
-        background-color: #0f172a;
-        color: #f8fafc;
-      }
-      .animate-fade-in {
-        animation: fadeIn 0.5s ease-out;
-      }
-      @keyframes fadeIn {
-        from { opacity: 0; transform: translateY(10px); }
-        to { opacity: 1; transform: translateY(0); }
-      }
-      /* Animaciones de juego */
-      @keyframes dramaticEnter {
-        0% { transform: scale(0) rotate(-5deg); opacity: 0; }
-        70% { transform: scale(1.1) rotate(2deg); opacity: 1; }
-        100% { transform: scale(1) rotate(0deg); }
-      }
-      @keyframes shake {
-        0%, 100% { transform: translateX(0); }
-        10%, 50%, 90% { transform: translateX(-4px); }
-        30%, 70% { transform: translateX(4px); }
-      }
-      @keyframes roleReveal {
-        0% { transform: scaleY(0) rotateX(90deg); opacity: 0; }
-        100% { transform: scaleY(1) rotateX(0deg); opacity: 1; }
-      }
-      @keyframes spotlightPulse {
-        0%, 100% { opacity: 0.1; transform: scale(1); }
-        50% { opacity: 0.25; transform: scale(1.05); }
-      }
-      @keyframes confettiPiece {
-        0% { transform: translateY(0) rotate(0deg); opacity: 1; }
-        100% { transform: translateY(-80px) rotate(720deg); opacity: 0; }
-      }
-      @keyframes bounceSlow {
-        0%, 100% { transform: translateY(0); }
-        50% { transform: translateY(-10px); }
-      }
-      @keyframes eventSlideIn {
-        0% { transform: translateY(30px) scale(0.9); opacity: 0; }
-        100% { transform: translateY(0) scale(1); opacity: 1; }
-      }
-      .animate-dramatic-enter { animation: dramaticEnter 0.8s ease-out; }
-      .animate-shake { animation: shake 0.6s ease-in-out; }
-      .animate-role-reveal { animation: roleReveal 0.5s ease-out; }
-      .animate-spotlight-pulse { animation: spotlightPulse 2s ease-in-out infinite; }
-      .animate-bounce-slow { animation: bounceSlow 2s ease-in-out infinite; }
-      .animate-event-slide-in { animation: eventSlideIn 0.6s ease-out; }
-
-      /* Scrollbar personalziado */
-      .scrollbar-thin::-webkit-scrollbar {
-        width: 6px;
-      }
-      .scrollbar-thin::-webkit-scrollbar-track {
-        background: #1e293b;
-      }
-      .scrollbar-thin::-webkit-scrollbar-thumb {
-        background: #475569;
-        border-radius: 20px;
-      }
-    </style>
-  <script type="importmap">
-{
-  "imports": {
-    "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
-    "@google/genai": "https://esm.sh/@google/genai@^1.34.0",
-    "lucide-react": "https://esm.sh/lucide-react@^0.562.0",
-    "react/": "https://esm.sh/react@^19.2.3/",
-    "react": "https://esm.sh/react@^19.2.3",
-    "socket.io-client": "https://esm.sh/socket.io-client@4.7.4"
-  }
-}
-</script>
-<link rel="stylesheet" href="/index.css">
-</head>
+    <link rel="stylesheet" href="/index.css" />
+  </head>
   <body>
     <div id="root"></div>
-  <script type="module" src="/index.tsx"></script>
-</body>
+    <script type="module" src="/index.tsx"></script>
+  </body>
 </html>

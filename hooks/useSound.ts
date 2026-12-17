@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 
 type SoundType =
   | 'card_flip'
@@ -25,7 +25,9 @@ function loadSettings(): { sound: boolean; vibration: boolean } {
 }
 
 function saveSettings(sound: boolean, vibration: boolean) {
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify({ sound, vibration }));
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ sound, vibration }));
+  } catch {}
 }
 
 function getAudioContext(): AudioContext | null {
@@ -43,7 +45,7 @@ function playOsc(
   duration: number,
   startTime: number,
   gainValue = 0.3,
-  freqEnd?: number
+  freqEnd?: number,
 ) {
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
@@ -79,13 +81,13 @@ const SYNTH: Record<SoundType, (ctx: AudioContext) => void> = {
   },
   elimination_success(ctx) {
     const t = ctx.currentTime;
-    playOsc(ctx, 'sine', 262, 0.1, t, 0.25);        // C4
-    playOsc(ctx, 'sine', 330, 0.1, t + 0.1, 0.25);  // E4
-    playOsc(ctx, 'sine', 392, 0.15, t + 0.2, 0.25);  // G4
+    playOsc(ctx, 'sine', 262, 0.1, t, 0.25); // C4
+    playOsc(ctx, 'sine', 330, 0.1, t + 0.1, 0.25); // E4
+    playOsc(ctx, 'sine', 392, 0.15, t + 0.2, 0.25); // G4
   },
   elimination_danger(ctx) {
     const t = ctx.currentTime;
-    playOsc(ctx, 'sawtooth', 392, 0.1, t, 0.15);     // G4
+    playOsc(ctx, 'sawtooth', 392, 0.1, t, 0.15); // G4
     playOsc(ctx, 'sawtooth', 330, 0.1, t + 0.1, 0.15); // E4
     playOsc(ctx, 'sawtooth', 262, 0.15, t + 0.2, 0.15); // C4
   },
@@ -97,15 +99,15 @@ const SYNTH: Record<SoundType, (ctx: AudioContext) => void> = {
   },
   victory(ctx) {
     const t = ctx.currentTime;
-    playOsc(ctx, 'sine', 262, 0.6, t, 0.2);  // C
-    playOsc(ctx, 'sine', 330, 0.6, t, 0.2);  // E
-    playOsc(ctx, 'sine', 392, 0.6, t, 0.2);  // G
+    playOsc(ctx, 'sine', 262, 0.6, t, 0.2); // C
+    playOsc(ctx, 'sine', 330, 0.6, t, 0.2); // E
+    playOsc(ctx, 'sine', 392, 0.6, t, 0.2); // G
   },
   defeat(ctx) {
     const t = ctx.currentTime;
-    playOsc(ctx, 'sine', 262, 0.8, t, 0.2);  // C
-    playOsc(ctx, 'sine', 311, 0.8, t, 0.2);  // Eb
-    playOsc(ctx, 'sine', 392, 0.8, t, 0.2);  // G
+    playOsc(ctx, 'sine', 262, 0.8, t, 0.2); // C
+    playOsc(ctx, 'sine', 311, 0.8, t, 0.2); // Eb
+    playOsc(ctx, 'sine', 392, 0.8, t, 0.2); // G
   },
   round_event(ctx) {
     playOsc(ctx, 'sine', 200, 0.3, ctx.currentTime, 0.2, 800);
@@ -125,13 +127,17 @@ const VIBRATION_PATTERNS: Partial<Record<SoundType, number | number[]>> = {
 };
 
 export function useSound() {
-  const initial = loadSettings();
+  const [initial] = useState(loadSettings);
   const [soundEnabled, setSoundEnabled] = useState(initial.sound);
   const [vibrationEnabled, setVibrationEnabled] = useState(initial.vibration);
   const ctxRef = useRef<AudioContext | null>(null);
 
   const playSound = useCallback(
     (type: SoundType) => {
+      if (vibrationEnabled && navigator.vibrate) {
+        const pattern = VIBRATION_PATTERNS[type];
+        if (pattern) navigator.vibrate(pattern);
+      }
       if (!soundEnabled) return;
       if (!ctxRef.current || ctxRef.current.state === 'closed') {
         ctxRef.current = getAudioContext();
@@ -140,13 +146,8 @@ export function useSound() {
       if (!ctx) return;
       if (ctx.state === 'suspended') ctx.resume();
       SYNTH[type]?.(ctx);
-
-      if (vibrationEnabled && navigator.vibrate) {
-        const pattern = VIBRATION_PATTERNS[type];
-        if (pattern) navigator.vibrate(pattern);
-      }
     },
-    [soundEnabled, vibrationEnabled]
+    [soundEnabled, vibrationEnabled],
   );
 
   const vibrate = useCallback(
@@ -155,24 +156,15 @@ export function useSound() {
         navigator.vibrate(pattern);
       }
     },
-    [vibrationEnabled]
+    [vibrationEnabled],
   );
 
-  const toggleSound = useCallback(() => {
-    setSoundEnabled(prev => {
-      const next = !prev;
-      saveSettings(next, vibrationEnabled);
-      return next;
-    });
-  }, [vibrationEnabled]);
+  useEffect(() => {
+    saveSettings(soundEnabled, vibrationEnabled);
+  }, [soundEnabled, vibrationEnabled]);
 
-  const toggleVibration = useCallback(() => {
-    setVibrationEnabled(prev => {
-      const next = !prev;
-      saveSettings(soundEnabled, next);
-      return next;
-    });
-  }, [soundEnabled]);
+  const toggleSound = () => setSoundEnabled((prev) => !prev);
+  const toggleVibration = () => setVibrationEnabled((prev) => !prev);
 
   return { playSound, vibrate, soundEnabled, vibrationEnabled, toggleSound, toggleVibration };
 }
