@@ -22,6 +22,9 @@ export const sessionKey = 'impostor_local_v1';
 function restoreRules(rules: Omit<Partial<Rules>, 'mode'> & { mode?: string | null }): Rules {
   const mode = rules.mode === 'chaos' || rules.mode === 'hardcore' ? 'chaos' : 'classic';
   const restored: Rules = { ...defaults, ...rules, mode };
+  // Retired themes can stay on dealt cards, but can't be drawn on the next deal.
+  const themes = [...new Set(restored.themes)].filter((id) => THEMES.some((theme) => theme.id === id));
+  restored.themes = themes.length ? themes : defaults.themes;
   // A saved "all" selection from before Classic challenges contained the first nine IDs.
   if (
     !rules.classicChallenges &&
@@ -99,13 +102,11 @@ export function loadSession(storage?: Pick<Storage, 'getItem'>): Session {
     }
     const setting = (key: string) => store.getItem('impostor_setup_' + key);
     const mode = setting('useGameModes') === 'false' ? 'classic' : setting('gameMode');
-    const ids = JSON.parse(setting('selectedThemes') || '[]');
-    const themes = THEMES.filter((t) => ids.includes(t.id)).map((t) => t.id);
+    const themes = JSON.parse(setting('selectedThemes') || '[]');
     const rounds = Number(setting('roundLimit'));
     initial.rules = balance(
       {
-        ...restoreRules({ mode }),
-        themes: themes.length ? themes : defaults.themes,
+        ...restoreRules({ mode, themes }),
         secret: setting('useSecretVoting') === 'true',
         rounds: [2, 3].includes(rounds) ? rounds : null,
         impostors: parseInt(setting('impostorCount') || '1') || 1,

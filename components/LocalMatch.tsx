@@ -11,7 +11,7 @@ import {
   Timer,
   Vote,
 } from 'lucide-react';
-import { THEMES } from '../constants';
+import { themeLabel } from '../constants';
 import {
   advance,
   currentGroup,
@@ -371,7 +371,7 @@ export function LocalMatch({ session: s, save, replay, setup, playSound }: Props
         )}
         {(m.phase === 'ready' || m.phase === 'debate') && (
           <>
-            <span className="tag">{THEMES.find((t) => t.id === m.theme)?.label}</span>
+            <span className="tag">{themeLabel(m.theme)}</span>
             <RoundPath m={m} />
             {m.phase === 'ready' ? (
               <button className="primary" onClick={() => act({ type: 'clock', now: Date.now() })}>

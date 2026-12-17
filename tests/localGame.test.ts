@@ -24,7 +24,7 @@ import {
   type Rules,
   type Session,
 } from '../services/localGame.ts';
-import { THEMES, WORD_LISTS } from '../constants.ts';
+import { THEMES, WORD_LISTS, themeLabel } from '../constants.ts';
 
 function session(n = 4, rules: Partial<Rules> = {}): Session {
   const g = group('Equipo');
@@ -361,16 +361,19 @@ test('Existing points are imported without adding absent players to the lineup',
   assert.deepEqual(loadSession(store), JSON.parse(JSON.stringify(playing)));
 });
 
-test('Every theme has at least 40 pairs with no blanks or duplicates within a deck', () => {
-  assert.equal(THEMES.length, 16);
+test('Themes and decks match, with short, unique cards even when mixing every theme', () => {
+  assert.deepEqual(THEMES.map((theme) => theme.id).sort(), Object.keys(WORD_LISTS).sort());
+  assert.ok(WORD_LISTS.argentina.length >= 100);
+  assert.ok(WORD_LISTS.cordoba.length >= 100);
+  const seen = new Set<string>();
   for (const theme of THEMES) {
     const deck = WORD_LISTS[theme.id];
     assert.ok(deck.length >= 40);
-    const seen = new Set<string>();
     for (const { normal, undercover } of deck) {
       for (const word of [normal, undercover]) {
         assert.ok(word.trim());
-        assert.equal(word, word.trim());
+        assert.equal(word, word.trim().replace(/\s+/g, ' '));
+        assert.ok(word.length <= 25, word);
         assert.ok(!seen.has(normalize(word)), theme.id + ' duplicate ' + word);
         seen.add(normalize(word));
       }
@@ -378,14 +381,47 @@ test('Every theme has at least 40 pairs with no blanks or duplicates within a de
   }
 });
 
-test('A mixed deck does not repeat a pair, even in reverse, before exhaustion', () => {
-  let s = session(4, { themes: ['acciones', 'animales'], mode: 'chaos' });
-  const pairs = new Set();
-  for (let i = 0; i < 80; i++) {
-    s = start(s);
-    const key = [s.match!.word, s.match!.fake].sort().join('|');
-    assert.ok(!pairs.has(key));
-    pairs.add(key);
+test('Mixed decks exhaust every pair once in either direction in Classic and Chaos', () => {
+  for (const mode of ['classic', 'chaos'] as const) {
+    const themes = THEMES.map((theme) => theme.id);
+    let s = session(4, { themes, mode });
+    const key = (id: string, a: string, b: string) => id + ':' + [a, b].sort().join('|');
+    const remaining = new Set(
+      themes.flatMap((id) => WORD_LISTS[id].map((pair) => key(id, pair.normal, pair.undercover))),
+    );
+    while (remaining.size) {
+      s = start(s);
+      const { theme, word, fake } = s.match!;
+      assert.ok(remaining.delete(key(theme, word, fake)), theme + ' ' + word + ' / ' + fake);
+    }
+  }
+});
+
+test('Retiring themes preserves dealt cards and scores, with a playable next deal', () => {
+  for (const theme of ['historia', 'religion']) {
+    const old = ready(4, { themes: ['argentina'] });
+    currentGroup(old).members[0].points = 250;
+    Object.assign(old.match!, { theme, word: 'Antes', fake: 'Después' });
+    old.rules.themes = [theme];
+    const restored = loadSession({ getItem: () => JSON.stringify(old) });
+    assert.deepEqual(restored.groups, old.groups);
+    assert.deepEqual(restored.match, JSON.parse(JSON.stringify(old.match)));
+    assert.ok(themeLabel(restored.match!.theme));
+    assert.deepEqual(restored.rules.themes, defaults.themes);
+    assert.equal(start(restored).match!.theme, 'argentina');
+  }
+});
+
+test('Both save formats keep active themes when the selection includes retired ones', () => {
+  const themes = ['religion', 'cordoba', 'historia', 'cordoba'];
+  const old = session(4, { themes });
+  const saved = loadSession({ getItem: () => JSON.stringify(old) });
+  const legacy = loadSession({
+    getItem: (key) => key === 'impostor_setup_selectedThemes' ? JSON.stringify(themes) : null,
+  });
+  for (const restored of [saved, legacy]) {
+    assert.deepEqual(restored.rules.themes, ['cordoba']);
+    assert.equal(advance(start(restored), { type: 'redraw' }).match!.theme, 'cordoba');
   }
 });
 
