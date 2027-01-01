@@ -82,14 +82,12 @@ export function loadSession(storage?: Pick<Storage, 'getItem'>): Session {
     // Import the last lineup separately from old rankings. Never resume an ambiguous old elimination.
     const old: GameState = JSON.parse(store.getItem('impostor_game_state') || 'null');
     const scores: ScoreMap = JSON.parse(store.getItem('impostor_scores') || '{}');
-    const history: ScoreMap = JSON.parse(store.getItem('impostor_history') || '{}');
     const lineup = old?.players?.map((p) => p.name) || [];
     if (lineup.length || Object.keys(scores).length) {
       g.members = Array.from(new Set([...lineup, ...Object.keys(scores)])).map((name, i) => ({
         ...member(name, i),
         active: lineup.includes(name),
         points: Number(scores[name]) || 0,
-        timesImpostor: Number(history[name]) || 0,
       }));
       if (!lineup.length) {
         const reserved = new Set(g.members.map((m) => normalize(m.name)));

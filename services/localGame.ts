@@ -7,7 +7,7 @@ export interface Member {
   avatar: number;
   active: boolean;
   points: number;
-  timesImpostor: number;
+  gamesSinceImpostor?: number;
 }
 export interface Group {
   id: string;
@@ -172,7 +172,6 @@ export const member = (name: string, avatar: number): Member => ({
   avatar,
   active: true,
   points: 0,
-  timesImpostor: 0,
 });
 export const group = (name: string): Group => ({
   id: uid(),
@@ -267,6 +266,10 @@ export function drawStart(players: Match['players'], previous?: string, random =
   return { starter, clockwise };
 }
 
+export function impostorWeight(p: Member, cycle: number) {
+  return (Math.min(p.gamesSinceImpostor ?? cycle, cycle) + 1) ** 2;
+}
+
 export function start(s: Session): Session {
   const g = currentGroup(s);
   const players: Match['players'] = active(g).map((p) => ({
@@ -278,10 +281,10 @@ export function start(s: Session): Session {
   const rules = balance(s.rules, players.length);
   if (problem(g, rules)) return s;
   const pool = [...players];
-  // Weighted draws without replacement keep experienced players eligible.
+  const cycle = Math.ceil(players.length / rules.impostors);
   for (let i = 0; i < rules.impostors + rules.undercover; i++) {
     const spy = i < rules.impostors;
-    const weights = pool.map((p) => (spy ? 1 / (p.timesImpostor + 1) : 1));
+    const weights = pool.map((p) => (spy ? impostorWeight(p, cycle) : 1));
     let ticket = Math.random() * weights.reduce((a, b) => a + b, 0);
     const index = weights.findIndex((w) => (ticket -= w) <= 0);
     pool.splice(index, 1)[0].role = spy ? 'impostor' : 'undercover';
@@ -303,11 +306,12 @@ export function start(s: Session): Session {
     remaining: null,
     votes: {},
   };
-  const members = g.members.map((p) =>
-    players.some((a) => a.id === p.id && a.role === 'impostor')
-      ? { ...p, timesImpostor: p.timesImpostor + 1 }
-      : p,
-  );
+  const members = g.members.map((p) => {
+    const player = players.find((a) => a.id === p.id);
+    if (!player) return p;
+    const gamesSinceImpostor = player.role === 'impostor' ? 0 : (p.gamesSinceImpostor ?? cycle) + 1;
+    return { ...p, gamesSinceImpostor };
+  });
   return updateGroup({ ...s, match, used, rules }, { ...g, members });
 }
 

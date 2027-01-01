@@ -18,6 +18,7 @@ import {
   turnOrder,
   hasUndercover,
   problem,
+  impostorWeight,
   start,
   tally,
   updateGroup,
@@ -563,4 +564,41 @@ test('A pending Hardcore elimination migrates to Chaos without awarding points t
   assert.equal(s.rules.mode, 'chaos');
   assert.equal(s.match!.reason, 'caught');
   assert.deepEqual(loadSession({ getItem: () => JSON.stringify(s) }).groups, s.groups);
+});
+
+test('Impostor odds depend on games since the last turn and never rule anyone out', () => {
+  const p = member('Ana', 0);
+  const weights = [0, 1, 5, 10, 50].map((n) => impostorWeight({ ...p, gamesSinceImpostor: n }, 10));
+  assert.deepEqual(weights, [1, 4, 36, 121, 121]);
+  assert.equal(impostorWeight(p, 10), 121);
+});
+
+test('Large groups rotate impostors, including across reloads and with newcomers', () => {
+  const games = 600;
+  for (const impostors of [1, 2, 3]) {
+    let s = session(10, { impostors });
+    s.groups[0].members.slice(0, 4).forEach((p) => Object.assign(p, { timesImpostor: 12 }));
+    const counts = new Map<string, number>();
+    let repeats = 0;
+    let previous: string[] = [];
+    for (let i = 0; i < games; i++) {
+      s = start(JSON.parse(JSON.stringify(s)));
+      const spies = s.match!.players.filter((p) => p.role === 'impostor').map((p) => p.id);
+      assert.equal(spies.length, impostors);
+      if (spies.some((id) => previous.includes(id))) repeats++;
+      for (const id of spies) counts.set(id, (counts.get(id) || 0) + 1);
+      for (const p of currentGroup(s).members) assert.equal(p.gamesSinceImpostor === 0, spies.includes(p.id));
+      previous = spies;
+    }
+    const expected = (games * impostors) / 10;
+    assert.equal(counts.size, 10);
+    for (const count of counts.values()) assert.ok(Math.abs(count - expected) < expected * 0.35);
+    assert.ok(repeats / games < 0.25);
+  }
+});
+
+test('Paused members keep their place in the impostor rotation', () => {
+  const s = session(5);
+  Object.assign(s.groups[0].members[4], { active: false, gamesSinceImpostor: 3 });
+  assert.equal(currentGroup(start(s)).members[4].gamesSinceImpostor, 3);
 });
